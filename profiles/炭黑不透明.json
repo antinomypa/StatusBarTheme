@@ -1,0 +1,82 @@
+{
+  "$schema": "https://TranslucentTB.github.io/settings.schema.json",
+  "desktop_appearance": {
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0
+  },
+  "visible_window_appearance": {
+    "enabled": true,
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0,
+    "rules": {
+      "window_class": {},
+      "window_title": {},
+      "process_name": {}
+    }
+  },
+  "maximized_window_appearance": {
+    "enabled": true,
+    "accent": "opaque",
+    "color": "#15171DFF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0,
+    "rules": {
+      "window_class": {},
+      "window_title": {},
+      "process_name": {}
+    }
+  },
+  "start_opened_appearance": {
+    "enabled": false,
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0
+  },
+  "search_opened_appearance": {
+    "enabled": false,
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0
+  },
+  "task_view_opened_appearance": {
+    "enabled": false,
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0
+  },
+  "battery_saver_appearance": {
+    "enabled": false,
+    "accent": "opaque",
+    "color": "#1C1F26FF",
+    "show_peek": false,
+    "show_line": false,
+    "blur_radius": 9.0
+  },
+  "system_appearance": {
+    "enabled": true,
+    "apps_theme": "dark",
+    "system_theme": "dark",
+    "accent_color": "#FF6B6B",
+    "color_prevalence": false
+  },
+  "ignored_windows": {
+    "window_class": [],
+    "window_title": [],
+    "process_name": []
+  },
+  "disable_saving": false,
+  "verbosity": "warn"
+}
