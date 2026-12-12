@@ -583,6 +583,57 @@
                                                            Style="{StaticResource HintTextStyle}"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
+
+                                            <Border Style="{StaticResource SectionDividerStyle}" />
+
+                                            <TextBlock Text="鼠标指针" Style="{StaticResource SectionHeaderStyle}" />
+                                            <TextBlock Text="可选：随配置档切换 Windows 鼠标指针方案和大小。方案来自当前用户已安装的指针方案，不同设备上可能不同；不需要管理员权限。"
+                                                       Style="{StaticResource HintTextStyle}"
+                                                       Margin="0,-4,0,14" />
+
+                                            <CheckBox x:Name="CursorAppearanceCheck"
+                                                      Content="随配置档修改 Windows 鼠标指针"
+                                                      Click="CursorAppearanceOption_Changed" />
+
+                                            <ContentControl x:Name="CursorAppearancePanel"
+                                                            Margin="0,14,0,0"
+                                                            IsEnabled="False">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="18" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="指针方案" Style="{StaticResource FieldLabelStyle}" />
+                                                            <ComboBox x:Name="CursorSchemeCombo"
+                                                                      HorizontalAlignment="Stretch"
+                                                                      SelectionChanged="CursorOption_Changed" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="2">
+                                                            <TextBlock Text="指针大小" Style="{StaticResource FieldLabelStyle}" />
+                                                            <ComboBox x:Name="CursorSizeCombo"
+                                                                      HorizontalAlignment="Stretch"
+                                                                      SelectionChanged="CursorOption_Changed" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="8"
+                                                                Margin="0,12,0,0">
+                                                        <Button x:Name="RestoreCursorButton"
+                                                                Content="恢复原始鼠标指针"
+                                                                Padding="12,6"
+                                                                Click="RestoreCursor_Click" />
+                                                        <TextBlock Text="恢复首次修改前保存的 Windows 鼠标指针设置。"
+                                                                   Style="{StaticResource HintTextStyle}"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </ContentControl>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabViewItem>

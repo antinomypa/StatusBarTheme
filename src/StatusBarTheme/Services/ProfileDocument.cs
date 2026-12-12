@@ -205,6 +205,12 @@ public static class ProfileDocument
                 ["accent_color"] = "unchanged",
                 ["color_prevalence"] = null,
             },
+            ["cursor_appearance"] = new JsonObject
+            {
+                ["enabled"] = false,
+                ["scheme"] = string.Empty,
+                ["size"] = 0,
+            },
             ["disable_saving"] = false,
             ["verbosity"] = "warn",
         };

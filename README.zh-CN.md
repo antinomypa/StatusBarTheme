@@ -43,7 +43,7 @@
 
 主窗口顶部有三个主标签页：
 
-- **配置**：配置档列表 + 配置档编辑；编辑区内部再分「外观」和「JSON」
+- **配置**：配置档列表 + 配置档编辑；编辑区内部再分「外观」和「JSON」，外观页同时包含 Windows 系统外观和 Windows 鼠标指针
 - **计划**：自动切换、日出日落和定位
 - **设置**：界面语言、开机自启、启动时应用、全局快捷键和切换通知
 
@@ -74,6 +74,11 @@
   - 自动关闭 Windows 的「从背景自动选取主题色」，避免主题色被壁纸覆盖
   - 部分效果需要重启 Explorer 才能完全生效，界面提供一键重启按钮
   - 「恢复系统默认」会恢复第一次运行前捕获的原始系统外观
+- **Windows 鼠标指针**（可选，按配置档切换）：
+  - 切换当前用户已安装的任意鼠标指针方案（包括 Windows 默认）
+  - 指针大小 1–15（32–256 px）
+  - 通过 `HKCU\Control Panel\Cursors` 立即生效，不需要管理员权限
+  - 「恢复系统默认」也会恢复第一次修改前捕获的鼠标指针设置
 - **开机自动启动**：
   - 登录 Windows 后自动启动并最小化到托盘
   - 启动参数为 `--startup`
@@ -205,6 +210,7 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
 ├─ profiles\                 配置档（每份一个 JSON）
 ├─ appsettings.json          当前配置档、计划、开机自启等设置
 ├─ system-original.json      第一次运行前的 Windows 系统外观备份
+├─ cursor-original.json      第一次修改前的鼠标指针备份
 └─ statusbar-theme.log       运行日志（连接、应用、计划、恢复等）
 ```
 
@@ -212,7 +218,7 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
 
 ## 配置档格式
 
-配置档与 TranslucentTB 的 `settings.json` 格式兼容，因此现有 TranslucentTB 配置可以直接导入；本应用不添加私有字段（`system_appearance` 是扩展段）。
+配置档与 TranslucentTB 的 `settings.json` 格式兼容，因此现有 TranslucentTB 配置可以直接导入；本应用不添加私有字段（`system_appearance` 和 `cursor_appearance` 是扩展段）。
 
 ```json
 {
@@ -234,6 +240,11 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
     "system_theme": "dark",
     "accent_color": "#8AADF4",
     "color_prevalence": true
+  },
+  "cursor_appearance": {
+    "enabled": true,
+    "scheme": "Catppuccin-Mocha-Dark-Cursors",
+    "size": 3
   }
 }
 ```
@@ -250,6 +261,16 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
 
 设置自定义主题色时，本应用会同时关闭 Windows 的「从背景自动选取主题色」（`AutoColorization=0`），并按 RGBA 顺序写入 `AccentPalette`，避免颜色被自动取色或 BGR 字节序覆盖。系统主题色/明暗切换使用非阻塞广播，配置档切换通常可以立即返回。
 
+`cursor_appearance` 字段说明：
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `true` / `false` | 是否让该配置档修改 Windows 鼠标指针 |
+| `scheme` | 方案名称 / `system` / `""` | 已安装的指针方案；`system` 表示 Windows 默认；空字符串表示不修改方案 |
+| `size` | `0`–`15` | 指针大小滑块：`0` 表示不修改，`1`–`15` 对应 32–256 px |
+
+方案列表读取自 `HKCU\Control Panel\Cursors\Schemes`，只反映当前用户已安装的指针方案。如果配置档引用的方案在本机不存在，应用会保留当前指针而不是报错。大小调整使用与 Windows 设置相同的即时生效路径；在缺少该路径的旧系统上，新大小会在注销后生效。
+
 ## 实现架构
 
 ```
@@ -263,6 +284,7 @@ StatusBarTheme.exe (C# / WinUI 3, x64)
 ├─ ScheduleEvaluator          固定时间 / 日出日落状态机
 ├─ SolarCalculator            NOAA 日出日落算法
 ├─ SystemAppearanceService    Windows 明暗/主题色注册表
+├─ CursorAppearanceService    Windows 鼠标指针方案和大小
 ├─ AutostartService           HKCU Run 开机自启
 ├─ TaskbarNative              Win32 / COM / 窗口枚举
 ├─ TrayIconService            H.NotifyIcon.WinUI 托盘与菜单
@@ -306,6 +328,7 @@ Windows 11 22H2 之后，任务栏背景是一个 XAML 元素，旧的 `SetWindo
 - 当前 demo **未实现**搜索打开、任务视图两个动态模式；配置字段会保留，UI 中已标注。
 - 动态模式目前是**全局状态**，所有显示器使用同一套外观；多显示器独立规则尚未实现。
 - 窗口规则支持类名、标题、进程名和 `inactive`，但匹配优先级和 z-order 细节比 TranslucentTB 简化。
+- 鼠标指针方案名称是本机相关的：配置档换到另一台电脑后仍会保留方案名，如果该方案未安装，应用会保持当前指针不变。
 - Windows Insider 预览版可能改变任务栏 XAML 结构，导致 TAP 注入失败；此时请重启 Explorer 再点「重新连接」，或等待原生组件更新。
 - 以管理员权限运行可能导致 XAML Diagnostics 连接失败；本应用默认 `asInvoker`，建议按普通权限运行。
 - 任务栏隐藏/自动隐藏、全屏应用等系统状态会影响实际可见效果；引擎日志会记录连接和应用结果。
@@ -359,6 +382,7 @@ StatusBarTheme/
 │  │  ├─ ScheduleEvaluator.cs           固定时间 / 日出日落状态机
 │  │  ├─ SolarCalculator.cs             NOAA 日出日落
 │  │  ├─ SystemAppearanceService.cs     Windows 明暗/主题色
+│  │  ├─ CursorAppearanceService.cs     Windows 鼠标指针方案和大小
 │  │  ├─ AutostartService.cs            HKCU Run 开机自启
 │  │  ├─ ProfileStore.cs                配置档文件管理
 │  │  ├─ ProfileDocument.cs             JSON 解析/模板/动态模式操作

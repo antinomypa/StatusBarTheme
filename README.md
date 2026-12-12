@@ -43,7 +43,7 @@ Implementation: `LocalizationService` uses a runtime translation table plus visu
 
 The main window has three top-level tabs:
 
-- **Profiles**: profile list and profile editor; the editor has **Appearance** and **JSON** tabs.
+- **Profiles**: profile list and profile editor; the editor has **Appearance** and **JSON** tabs. The Appearance tab also covers Windows appearance and the Windows mouse pointer.
 - **Schedule**: automatic switching, sunrise/sunset, and location.
 - **Settings**: interface language, launch at startup, apply profile on startup, global hotkeys, and switch notifications.
 
@@ -74,6 +74,11 @@ The top-right area contains the profiles folder, data folder, and exit buttons. 
   - Automatically disables Windows' "Automatically pick an accent color from my background" so the accent is not overridden by the wallpaper
   - Some effects need an Explorer restart; the UI provides a one-click restart button
   - **Restore system default** restores the original system appearance captured before the first run
+- **Windows mouse pointer** (optional, per profile):
+  - Switch to any pointer scheme installed for the current user (including the Windows default)
+  - Pointer size 1–15 (32–256 px)
+  - Applies immediately through `HKCU\Control Panel\Cursors`; no administrator rights required
+  - **Restore system default** also restores the pointer settings captured before the first change
 - **Launch at startup**:
   - Starts minimized to the tray after Windows sign-in
   - Uses the `--startup` argument
@@ -205,6 +210,7 @@ Configure on the **Schedule** page:
 ├─ profiles\                 Profiles (one JSON file per profile)
 ├─ appsettings.json          Active profile, schedule, startup, and other settings
 ├─ system-original.json      Windows appearance backup captured before the first run
+├─ cursor-original.json      Mouse pointer backup captured before the first change
 └─ statusbar-theme.log       Runtime log (connection, apply, schedule, restore, etc.)
 ```
 
@@ -212,7 +218,7 @@ The sample profiles shipped with the repository are in `profiles\`. They are cop
 
 ## Profile Format
 
-Profiles are compatible with TranslucentTB `settings.json`, so existing TranslucentTB configurations can be imported directly. The app does not add private fields (`system_appearance` is an extension section).
+Profiles are compatible with TranslucentTB `settings.json`, so existing TranslucentTB configurations can be imported directly. The app does not add private fields (`system_appearance` and `cursor_appearance` are extension sections).
 
 ```json
 {
@@ -234,6 +240,11 @@ Profiles are compatible with TranslucentTB `settings.json`, so existing Transluc
     "system_theme": "dark",
     "accent_color": "#8AADF4",
     "color_prevalence": true
+  },
+  "cursor_appearance": {
+    "enabled": true,
+    "scheme": "Catppuccin-Mocha-Dark-Cursors",
+    "size": 3
   }
 }
 ```
@@ -250,6 +261,16 @@ Profiles are compatible with TranslucentTB `settings.json`, so existing Transluc
 
 When a custom accent color is set, the app also disables Windows' **Automatically pick an accent color from my background** (`AutoColorization=0`) and writes `AccentPalette` in RGBA order, avoiding automatic color override or BGR byte-order issues. System accent and light/dark changes use non-blocking broadcasts, so profile switches usually return immediately.
 
+`cursor_appearance` fields:
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `enabled` | `true` / `false` | Whether this profile changes the Windows mouse pointer |
+| `scheme` | scheme name / `system` / `""` | Installed pointer scheme; `system` = Windows default; empty = do not change the scheme |
+| `size` | `0`–`15` | Pointer size slider: `0` = do not change, `1`–`15` map to 32–256 px |
+
+The scheme list comes from `HKCU\Control Panel\Cursors\Schemes`, so it reflects the pointer sets installed for the current user. If a profile references a scheme that is not installed on this PC, the app keeps the current pointer instead of failing. Size changes use the same live path as Windows Settings; on older builds that lack it, the new size applies after signing out.
+
 ## Architecture
 
 ```text
@@ -263,6 +284,7 @@ StatusBarTheme.exe (C# / WinUI 3, x64)
 ├─ ScheduleEvaluator          Fixed time / sunrise-sunset state machine
 ├─ SolarCalculator            NOAA sunrise/sunset algorithm
 ├─ SystemAppearanceService    Windows light/dark and accent registry
+├─ CursorAppearanceService    Windows mouse pointer scheme and size
 ├─ AutostartService           HKCU Run startup
 ├─ TaskbarNative              Win32 / COM / window enumeration
 ├─ TrayIconService            H.NotifyIcon.WinUI tray and menu
@@ -307,6 +329,7 @@ If you want to remove TranslucentTB code completely, the next step is to rebuild
 - This demo **does not implement** the Search open and Task View dynamic modes; profile fields are preserved and marked in the UI.
 - Dynamic modes are currently **global**, so all monitors use the same appearance; per-monitor rules are not implemented yet.
 - Window rules support class, title, process name, and `inactive`, but matching priority and z-order details are simpler than TranslucentTB.
+- Pointer scheme names are machine-local: a profile moved to another PC keeps the name, and if that scheme is not installed the current pointer is left unchanged.
 - Windows Insider builds may change the taskbar XAML structure and break TAP injection; restart Explorer and click **Reconnect**, or wait for an updated native component.
 - Running as administrator may cause XAML Diagnostics connection failures; the app defaults to `asInvoker`, so run it as a normal user.
 - Taskbar auto-hide, fullscreen apps, and other system states affect the visible result; the engine log records connection and apply results.
@@ -360,6 +383,7 @@ StatusBarTheme/
 │  │  ├─ ScheduleEvaluator.cs           Fixed time / sunrise-sunset state machine
 │  │  ├─ SolarCalculator.cs             NOAA sunrise/sunset
 │  │  ├─ SystemAppearanceService.cs     Windows light/dark and accent
+│  │  ├─ CursorAppearanceService.cs     Windows mouse pointer scheme and size
 │  │  ├─ AutostartService.cs            HKCU Run startup
 │  │  ├─ ProfileStore.cs                Profile file management
 │  │  ├─ ProfileDocument.cs             JSON parsing/templates/dynamic mode helpers

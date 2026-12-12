@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
     private readonly TaskbarEngine _engine;
     private readonly TaskbarStateEvaluator _evaluator;
     private readonly SystemAppearanceService _systemAppearance = new();
+    private readonly CursorAppearanceService _cursorAppearance = new();
     private readonly DispatcherTimer _engineWatchTimer;
     private readonly DispatcherTimer _scheduleTimer;
     private readonly DispatcherTimer _scheduleDebounce;
@@ -94,6 +95,8 @@ public sealed partial class MainWindow : Window
 
         _settings = AppSettings.Load(AppPaths.SettingsFile);
         Loc.Initialize(_settings.Language);
+        _cursorAppearance.CaptureOriginalOnce();
+        PopulateCursorCombos();
         Loc.LanguageChanged += OnLanguageChanged;
         LoadLanguageUi();
         ApplyLocalizationToAllTabs();
@@ -657,6 +660,7 @@ public sealed partial class MainWindow : Window
                 var systemChanged = _systemAppearance.Apply(
                     _runtimeProfile.SystemAppearance,
                     _runtimeProfile.Desktop.Color);
+                _cursorAppearance.Apply(_runtimeProfile.CursorAppearance);
                 _evaluator.Start();
                 _evaluator.SetProfile(_runtimeProfile, force: true);
 
@@ -735,6 +739,7 @@ public sealed partial class MainWindow : Window
             var systemChanged = _systemAppearance.Apply(
                 _runtimeProfile.SystemAppearance,
                 _runtimeProfile.Desktop.Color);
+            _cursorAppearance.Apply(_runtimeProfile.CursorAppearance);
 
             _settings.ActiveProfileFile = profile.FileName;
             _settings.Save(AppPaths.SettingsFile);
@@ -971,6 +976,140 @@ public sealed partial class MainWindow : Window
         OnVisualChanged();
     }
 
+    private void CursorAppearanceOption_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading || Loc.IsApplying)
+        {
+            return;
+        }
+
+        UpdateControlStates();
+        OnVisualChanged();
+    }
+
+    private void CursorOption_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || Loc.IsApplying)
+        {
+            return;
+        }
+
+        OnVisualChanged();
+    }
+
+    private async void RestoreCursor_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = await ConfirmAsync(
+            Loc.T("恢复原始鼠标指针"),
+            Loc.T("确定要恢复首次修改前保存的 Windows 鼠标指针设置吗？"));
+
+        if (! answer)
+        {
+            return;
+        }
+
+        SetStatus(_cursorAppearance.RestoreOriginal()
+            ? "鼠标指针设置已恢复"
+            : "没有可恢复的原始鼠标指针设置");
+    }
+
+    private void PopulateCursorCombos()
+    {
+        var previousScheme = GetComboTag(CursorSchemeCombo, string.Empty);
+        var previousSize = GetSelectedCursorSize();
+
+        CursorSchemeCombo.Items.Clear();
+        CursorSchemeCombo.Items.Add(new ComboBoxItem
+        {
+            Content = Loc.T("不修改方案"),
+            Tag = string.Empty,
+        });
+        CursorSchemeCombo.Items.Add(new ComboBoxItem
+        {
+            Content = Loc.T("Windows 默认"),
+            Tag = "system",
+        });
+
+        foreach (var scheme in _cursorAppearance.GetSchemeNames())
+        {
+            CursorSchemeCombo.Items.Add(new ComboBoxItem
+            {
+                Content = scheme,
+                Tag = scheme,
+            });
+        }
+
+        CursorSizeCombo.Items.Clear();
+        CursorSizeCombo.Items.Add(new ComboBoxItem
+        {
+            Content = Loc.T("不修改大小"),
+            Tag = "0",
+        });
+
+        for (var index = 1; index <= 15; index++)
+        {
+            CursorSizeCombo.Items.Add(new ComboBoxItem
+            {
+                Content = $"{index} · {CursorAppearanceService.BaseSizeForSlider(index)} px",
+                Tag = index.ToString(CultureInfo.InvariantCulture),
+            });
+        }
+
+        SetComboTag(CursorSchemeCombo, previousScheme);
+        SetComboTag(
+            CursorSizeCombo,
+            previousSize.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void SetCursorScheme(string scheme)
+    {
+        scheme = scheme?.Trim() ?? string.Empty;
+
+        if (scheme.Length == 0
+            || string.Equals(scheme, "system", StringComparison.OrdinalIgnoreCase))
+        {
+            SetComboTag(CursorSchemeCombo, scheme);
+            return;
+        }
+
+        foreach (var item in CursorSchemeCombo.Items)
+        {
+            if (item is ComboBoxItem comboItem
+                && string.Equals(comboItem.Tag as string, scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                CursorSchemeCombo.SelectedItem = item;
+                return;
+            }
+        }
+
+        // Keep a scheme name that is not installed here, so editing other
+        // values does not silently drop it from the profile.
+        var missing = new ComboBoxItem
+        {
+            Content = $"{scheme} ({Loc.T("未安装")})",
+            Tag = scheme,
+        };
+
+        CursorSchemeCombo.Items.Add(missing);
+        CursorSchemeCombo.SelectedItem = missing;
+    }
+
+    private void SetCursorSize(int index)
+    {
+        SetComboTag(
+            CursorSizeCombo,
+            Math.Clamp(index, 0, 15).ToString(CultureInfo.InvariantCulture));
+    }
+
+    private int GetSelectedCursorSize() =>
+        int.TryParse(
+            GetComboTag(CursorSizeCombo, "0"),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out var value)
+            ? Math.Clamp(value, 0, 15)
+            : 0;
+
     private void SystemAccentColor_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (_loading)
@@ -1122,6 +1261,11 @@ public sealed partial class MainWindow : Window
             "false" => false,
             _ => null,
         };
+
+        var cursor = ProfileDocument.EnsureObject(_document, "cursor_appearance");
+        cursor["enabled"] = CursorAppearanceCheck.IsChecked == true;
+        cursor["scheme"] = GetComboTag(CursorSchemeCombo, string.Empty);
+        cursor["size"] = GetSelectedCursorSize();
     }
 
     private void UpdateVisualFromDocument()
@@ -1191,6 +1335,14 @@ public sealed partial class MainWindow : Window
                 SystemAccentColorBox.Text = "#5B8CFF";
                 SystemAccentSwatch.Background = ColorUtil.ToBrush(new RgbaColor(30, 144, 255, 255));
             }
+
+            var cursor = _document["cursor_appearance"] as JsonObject;
+            CursorAppearanceCheck.IsChecked = ProfileDocument.GetBool(cursor, "enabled", false);
+            SetCursorScheme(ProfileDocument.GetString(cursor, "scheme", string.Empty));
+            SetCursorSize((int)Math.Clamp(
+                Math.Round(ProfileDocument.GetDouble(cursor, "size", 0)),
+                0,
+                15));
         }
         finally
         {
@@ -1256,6 +1408,8 @@ public sealed partial class MainWindow : Window
         var customAccent = systemEnabled && accentMode == "custom";
         SystemAccentColorBox.IsEnabled = customAccent;
         PickSystemAccentButton.IsEnabled = customAccent;
+
+        CursorAppearancePanel.IsEnabled = CursorAppearanceCheck.IsChecked == true;
     }
 
     private static string GetComboTag(ComboBox combo, string fallback)
@@ -1511,7 +1665,7 @@ public sealed partial class MainWindow : Window
     {
         var answer = await ConfirmAsync(
             Loc.T("恢复系统默认任务栏"),
-            Loc.T("确定要恢复 Windows 默认任务栏外观吗？\n\n当前配置档会保留，之后仍可再次应用。"));
+            Loc.T("确定要恢复 Windows 默认任务栏外观吗？\n\n当前配置档会保留，之后仍可再次应用。\n如果随配置档修改过鼠标指针，也会恢复首次修改前的设置。"));
 
         if (! answer)
         {
@@ -1522,9 +1676,15 @@ public sealed partial class MainWindow : Window
         _evaluator.Stop();
         _evaluator.SetProfile(null);
         _systemAppearance.RestoreOriginal();
+        var cursorRestored = _cursorAppearance.RestoreOriginal();
         _engine.RestoreSystemDefault();
-        SetStatus("已恢复系统默认任务栏和 Windows 外观");
-        _tray?.ShowBalloon("已恢复系统默认", "任务栏和 Windows 外观已恢复。");
+
+        SetStatus(cursorRestored
+            ? "已恢复系统默认任务栏、Windows 外观和鼠标指针"
+            : "已恢复系统默认任务栏和 Windows 外观");
+        _tray?.ShowBalloon(
+            "已恢复系统默认",
+            cursorRestored ? "任务栏、Windows 外观和鼠标指针已恢复。" : "任务栏和 Windows 外观已恢复。");
     }
 
     private async void RestartExplorer_Click(object sender, RoutedEventArgs e)

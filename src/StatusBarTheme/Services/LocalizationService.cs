@@ -116,6 +116,29 @@ public static class Loc
             "Closes File Explorer windows; the taskbar briefly disappears and returns.",
         ["可选：随配置档切换 Windows 的深色/浅色模式、系统主题色和主题色着色。写入当前用户设置，不需要管理员权限；部分效果需要重启 Explorer 才能完全生效。"] =
             "Optional: switch Windows light/dark mode, system accent, and accent prevalence with the profile. Writes current-user settings; no admin rights required. Some effects need an Explorer restart.",
+
+        // Mouse pointer
+        ["鼠标指针"] = "Mouse pointer",
+        ["可选：随配置档切换 Windows 鼠标指针方案和大小。方案来自当前用户已安装的指针方案，不同设备上可能不同；不需要管理员权限。"] =
+            "Optional: switch the Windows mouse pointer scheme and size with the profile. Schemes come from the current user's installed pointer sets and may differ across devices; no admin rights required.",
+        ["随配置档修改 Windows 鼠标指针"] = "Modify Windows mouse pointer with profile",
+        ["指针方案"] = "Pointer scheme",
+        ["指针大小"] = "Pointer size",
+        ["不修改方案"] = "Unchanged scheme",
+        ["不修改大小"] = "Unchanged size",
+        ["Windows 默认"] = "Windows Default",
+        ["未安装"] = "not installed",
+        ["恢复原始鼠标指针"] = "Restore original pointer",
+        ["恢复首次修改前保存的 Windows 鼠标指针设置。"] =
+            "Restore the pointer settings saved before the first change.",
+        ["确定要恢复首次修改前保存的 Windows 鼠标指针设置吗？"] =
+            "Restore the Windows mouse pointer settings saved before the first change?",
+        ["鼠标指针设置已恢复"] = "Pointer settings restored",
+        ["没有可恢复的原始鼠标指针设置"] = "No original pointer settings to restore",
+        ["已恢复系统默认任务栏、Windows 外观和鼠标指针"] =
+            "Restored the default taskbar, Windows appearance, and mouse pointer",
+        ["任务栏、Windows 外观和鼠标指针已恢复。"] =
+            "Taskbar, Windows appearance, and mouse pointer restored.",
         ["直接编辑完整的 TranslucentTB 配置。保存或应用前会校验 JSON；注释和尾随逗号允许存在。"] =
             "Edit the full TranslucentTB config. JSON is validated before saving/applying; comments and trailing commas are allowed.",
 
@@ -256,8 +279,8 @@ public static class Loc
             "Restarting Explorer closes all File Explorer windows; the taskbar briefly disappears and returns.\n\n",
         ["重启后 Status Bar Theme 会自动重新连接任务栏引擎。继续吗？"] =
             "Status Bar Theme will reconnect the taskbar engine afterwards. Continue?",
-        ["确定要恢复 Windows 默认任务栏外观吗？\n\n当前配置档会保留，之后仍可再次应用。"] =
-            "Restore the default Windows taskbar appearance?\n\nThe current profile is kept and can be applied again later.",
+        ["确定要恢复 Windows 默认任务栏外观吗？\n\n当前配置档会保留，之后仍可再次应用。\n如果随配置档修改过鼠标指针，也会恢复首次修改前的设置。"] =
+            "Restore the default Windows taskbar appearance?\n\nThe current profile is kept and can be applied again later.\nIf the profile changed the mouse pointer, the original pointer settings are restored too.",
         ["自动切换已关闭。"] = "Automatic switching is off.",
     };
 

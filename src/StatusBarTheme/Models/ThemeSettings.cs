@@ -65,6 +65,40 @@ public sealed class SystemAppearanceSettings
     };
 }
 
+/// <summary>
+/// Optional Windows mouse pointer settings carried by a profile:
+/// an installed cursor scheme name (or "system" for the Windows default)
+/// and the pointer size slider index (0 = leave unchanged, 1..15).
+/// </summary>
+public sealed record CursorSettings
+{
+    public bool Enabled { get; init; }
+
+    /// <summary>Scheme name as stored in HKCU\Control Panel\Cursors\Schemes; empty = unchanged, "system" = Windows default.</summary>
+    public string Scheme { get; init; } = string.Empty;
+
+    /// <summary>Pointer size slider index copied from Windows accessibility settings; 0 = unchanged.</summary>
+    public int Size { get; init; }
+
+    public static CursorSettings FromJson(JsonObject? obj)
+    {
+        if (obj is null)
+        {
+            return new CursorSettings();
+        }
+
+        return new CursorSettings
+        {
+            Enabled = ProfileDocument.GetBool(obj, "enabled", false),
+            Scheme = ProfileDocument.GetString(obj, "scheme", string.Empty).Trim(),
+            Size = (int)Math.Clamp(
+                Math.Round(ProfileDocument.GetDouble(obj, "size", 0)),
+                0,
+                15),
+        };
+    }
+}
+
 public readonly record struct RgbaColor(byte R, byte G, byte B, byte A)
 {
     public uint ToAbgr() => (uint)((A << 24) | (B << 16) | (G << 8) | R);
@@ -235,6 +269,7 @@ public sealed class RuntimeProfile
     public OptionalAppearanceSettings BatterySaver { get; init; } = new();
     public WindowFilterSettings IgnoredWindows { get; init; } = new();
     public SystemAppearanceSettings SystemAppearance { get; init; } = new();
+    public CursorSettings CursorAppearance { get; init; } = new();
 
     public static RuntimeProfile Parse(JsonObject root)
     {
@@ -244,6 +279,7 @@ public sealed class RuntimeProfile
         {
             Desktop = desktop,
             SystemAppearance = SystemAppearanceSettings.FromJson(root["system_appearance"] as JsonObject),
+            CursorAppearance = CursorSettings.FromJson(root["cursor_appearance"] as JsonObject),
             VisibleWindow = ParseRuled(root, "visible_window_appearance", desktop),
             MaximizedWindow = ParseRuled(root, "maximized_window_appearance", desktop),
             StartOpened = ParseOptional(root, "start_opened_appearance", desktop),
