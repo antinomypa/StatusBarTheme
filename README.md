@@ -154,6 +154,33 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
 .\scripts\build.ps1 -Configuration Release -Publish
 ```
 
+### Installer
+
+Build a single-file, per-user setup executable:
+
+```powershell
+# Requires Inno Setup 6.3+ (winget install JRSoftware.InnoSetup)
+.\scripts\installer.ps1
+
+# Reuse an existing artifacts\app publish output
+.\scripts\installer.ps1 -SkipPublish
+```
+
+Output:
+
+```text
+dist\StatusBarTheme-Setup-<version>-x64.exe
+dist\StatusBarTheme-Setup-<version>-x64.exe.sha256
+```
+
+- Publishes a **.NET self-contained** x64 build first, so the target PC does not need the .NET 10 Desktop Runtime.
+- Installs per user to `%LOCALAPPDATA%\Programs\StatusBarTheme`; no administrator rights or UAC prompt.
+- x64 only. ARM64 Windows is rejected because `native\ExplorerTAP.dll` must match Explorer's architecture.
+- On install, a previous version is detected through its uninstall entry. The running app is closed, the old version is silently uninstalled, and the new version is installed. `%APPDATA%\StatusBarTheme` (profiles, settings, and backups) is **never deleted**.
+- Upgrades use the same installer; there is no built-in auto-update. Uninstalling also keeps user data.
+- The installer is unsigned, so Windows SmartScreen may show a warning.
+- The Chinese installer translation is vendored in `installer\languages\ChineseSimplified.isl`.
+
 ### First Run
 
 1. **Exit TranslucentTB** if it is running. Both apps modify the taskbar background and will compete; the app also detects and warns about this at startup.
@@ -363,6 +390,7 @@ Verified after the WinUI 3 migration:
 - Launch at startup: HKCU Run is written with the current exe and `--startup`
 - Sunrise/sunset algorithm: Wuhan / Beijing / London / New York / Sydney results match local dates (original engine logic)
 - Release build and publish output run independently; profile CRUD logic is inherited from the original engine
+- Installer: silent upgrade test (0.0.1 → 0.0.2) detected and uninstalled the previous version, kept `%APPDATA%\StatusBarTheme`, and uninstalled cleanly
 
 ## Project Structure
 
@@ -402,7 +430,12 @@ StatusBarTheme/
 │  └─ NOTICE.md                         Third-party notices
 ├─ profiles/                            Sample profiles
 ├─ schema/settings.schema.json          Configuration schema
-└─ scripts/                             Build/run/publish scripts
+├─ installer/
+│  ├─ StatusBarTheme.iss                Inno Setup installer script
+│  └─ languages/ChineseSimplified.isl   Installer Chinese translation
+├─ scripts/                             Build/run/publish/installer scripts
+├─ artifacts/                           Self-contained publish staging (generated)
+└─ dist/                                Installer output (generated)
 ```
 
 ## Roadmap

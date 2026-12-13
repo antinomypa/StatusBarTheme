@@ -154,6 +154,33 @@ $env:DOTNET_EXE='C:\path\to\dotnet.exe'
 .\scripts\build.ps1 -Configuration Release -Publish
 ```
 
+### 安装器
+
+生成单文件、当前用户安装的安装程序：
+
+```powershell
+# 需要 Inno Setup 6.3+（winget install JRSoftware.InnoSetup）
+.\scripts\installer.ps1
+
+# 复用已有的 artifacts\app 发布输出
+.\scripts\installer.ps1 -SkipPublish
+```
+
+输出：
+
+```text
+dist\StatusBarTheme-Setup-<version>-x64.exe
+dist\StatusBarTheme-Setup-<version>-x64.exe.sha256
+```
+
+- 先发布 **.NET 自包含** 的 x64 版本，目标电脑不需要安装 .NET 10 Desktop Runtime。
+- 安装到 `%LOCALAPPDATA%\Programs\StatusBarTheme`，不需要管理员权限，不会弹 UAC。
+- 仅支持 x64；ARM64 Windows 会被拒绝，因为 `native\ExplorerTAP.dll` 必须与 Explorer 的架构一致。
+- 安装时通过卸载注册表项检测旧版本：先关闭正在运行的应用，再静默卸载旧版，然后安装新版。`%APPDATA%\StatusBarTheme`（配置档、设置、备份）**不会被删除**。
+- 升级使用同一个安装包，不包含应用内自动更新；卸载时同样保留用户数据。
+- 安装包未签名，Windows SmartScreen 可能会提示。
+- 安装器简体中文翻译位于 `installer\languages\ChineseSimplified.isl`。
+
 ### 首次使用
 
 1. **退出 TranslucentTB**（如果正在运行）。两个程序都会修改任务栏背景，同时运行会互相争抢；应用启动时也会检测并提示。
@@ -362,6 +389,7 @@ Windows 11 22H2 之后，任务栏背景是一个 XAML 元素，旧的 `SetWindo
 - 开机自启：HKCU Run 写入当前 exe 的 `--startup` 参数
 - 日出日落算法：Wuhan / Beijing / London / New York / Sydney 计算结果与当地日期匹配（沿用原引擎逻辑）
 - Release 构建、发布输出可独立启动；配置档 CRUD 逻辑沿用原引擎
+- 安装器：静默升级测试（0.0.1 → 0.0.2）能检测并卸载旧版本，保留 `%APPDATA%\StatusBarTheme`，卸载干净
 
 ## 项目结构
 
@@ -401,7 +429,12 @@ StatusBarTheme/
 │  └─ NOTICE.md                         第三方组件说明
 ├─ profiles/                            示例配置档
 ├─ schema/settings.schema.json          配置 schema
-└─ scripts/                             构建/运行/发布脚本
+├─ installer/
+│  ├─ StatusBarTheme.iss                Inno Setup 安装器脚本
+│  └─ languages/ChineseSimplified.isl   安装器简体中文翻译
+├─ scripts/                             构建/运行/发布/安装器脚本
+├─ artifacts/                           自包含发布暂存目录（生成）
+└─ dist/                                安装包输出目录（生成）
 ```
 
 ## 后续方向
